@@ -1750,6 +1750,10 @@
                             <span class="info-value" id="info-uptime">-</span>
                         </div>
                         <div class="info-item">
+                            <span class="info-label" data-i18n="loop.max">Hauptschleife</span>
+                            <span class="info-value" id="info-loop" style="white-space: nowrap">-</span>
+                        </div>
+                        <div class="info-item">
                             <span class="info-label" data-i18n="memory">Speicher</span>
                             <span class="info-value" id="info-memory" style="white-space: nowrap">-</span>
                         </div>
@@ -1778,6 +1782,14 @@
                         <div class="info-item">
                             <span class="info-label" data-i18n="eth.mac">ETH MAC</span>
                             <span class="info-value" id="info-sys-mac">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="eth.link">ETH Link</span>
+                            <span class="info-value" id="info-sys-link" style="white-space: nowrap">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="eth.linkdowns">Link-Abbrüche</span>
+                            <span class="info-value" id="info-sys-linkdowns">-</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label" data-i18n="wifi">WiFi</span>
@@ -2012,7 +2024,7 @@
 
     <script>
         // Web interface (FS) version — bump this when index.html is updated
-        const FS_VERSION = "1.2.6";
+        const FS_VERSION = "1.2.7";
         // Minimum firmware version required by this web interface
         const REQUIRED_FW_VERSION = "1.1.0";
 
@@ -2071,6 +2083,13 @@
             'reset.deepsleep':'Deep Sleep','reset.other':'Sonstiges',
             'health.tcp':'Auto-Reboot: TCP-Selbsttest fehlgeschlagen','health.heap':'Auto-Reboot: Speicher knapp',
             'health.loop':'Auto-Reboot: Hauptschleife hing',
+            'health.stage':' (bei: {0})','health.count':'Auto-Reboots seit Einschalten: {0}',
+            'eth.link':'ETH Link','eth.linkdowns':'Link-Abbrüche',
+            'link.full':'Vollduplex','link.half':'Halbduplex','link.fixed':'fest',
+            'link.tooltip':'Ausgehandelte Verbindung zum Switch. 10 Mbit/s, Halbduplex oder ein fest eingestellter Port deuten auf Kabel-/Switch-Probleme hin.',
+            'linkdowns.tooltip':'Wie oft die Ethernet-Verbindung seit dem Start unterbrochen wurde',
+            'loop.max':'Hauptschleife','loop.format':'max {0} ms',
+            'loop.tooltip':'Längste Pause zwischen zwei Durchläufen der Hauptschleife seit dem Start (normal: 10–20 ms). Ab 30 s startet das Modul automatisch neu.',
             'restart.device':'Gerät neustarten',
             'status.led':'Status LED','led.enabled':'LED aktiviert','brightness':'Helligkeit',
             'led.green':'Grün','led.green.desc':'Ethernet verbunden',
@@ -2178,6 +2197,13 @@
             'reset.deepsleep':'Deep sleep','reset.other':'Other',
             'health.tcp':'Auto reboot: TCP self-test failed','health.heap':'Auto reboot: low memory',
             'health.loop':'Auto reboot: main loop hung',
+            'health.stage':' (at: {0})','health.count':'Auto reboots since power-on: {0}',
+            'eth.link':'ETH Link','eth.linkdowns':'Link drops',
+            'link.full':'full duplex','link.half':'half duplex','link.fixed':'fixed',
+            'link.tooltip':'Negotiated link to the switch. 10 Mbit/s, half duplex or a fixed port setting point to cable/switch problems.',
+            'linkdowns.tooltip':'How often the Ethernet link went down since boot',
+            'loop.max':'Main loop','loop.format':'max {0} ms',
+            'loop.tooltip':'Longest pause between two main loop iterations since boot (normal: 10–20 ms). At 30 s the module reboots automatically.',
             'restart.device':'Restart Device',
             'status.led':'Status LED','led.enabled':'LED enabled','brightness':'Brightness',
             'led.green':'Green','led.green.desc':'Ethernet connected',
@@ -2285,6 +2311,13 @@
             'reset.deepsleep':'Veille profonde','reset.other':'Autre',
             'health.tcp':'Redémarrage auto : auto-test TCP échoué','health.heap':'Redémarrage auto : mémoire insuffisante',
             'health.loop':'Redémarrage auto : boucle principale bloquée',
+            'health.stage':' (à : {0})','health.count':'Redémarrages auto depuis la mise sous tension : {0}',
+            'eth.link':'Lien ETH','eth.linkdowns':'Coupures de lien',
+            'link.full':'duplex intégral','link.half':'semi-duplex','link.fixed':'fixe',
+            'link.tooltip':'Lien négocié avec le switch. 10 Mbit/s, semi-duplex ou un port en réglage fixe indiquent un problème de câble/switch.',
+            'linkdowns.tooltip':'Nombre de coupures du lien Ethernet depuis le démarrage',
+            'loop.max':'Boucle principale','loop.format':'max {0} ms',
+            'loop.tooltip':'Plus longue pause entre deux passages de la boucle principale depuis le démarrage (normal : 10–20 ms). À 30 s, le module redémarre automatiquement.',
             'restart.device':"Redémarrer l'appareil",
             'status.led':'LED de Statut','led.enabled':'LED activée','brightness':'Luminosité',
             'led.green':'Vert','led.green.desc':'Ethernet connecté',
@@ -2746,6 +2779,27 @@
                 if (sysMacEl) {
                     sysMacEl.textContent = data.ethMAC || '-';
                 }
+                // Link speed / duplex (amber: 10 Mbit/s, half duplex or no auto-negotiation)
+                const sysLinkEl = document.getElementById('info-sys-link');
+                if (sysLinkEl) {
+                    if (data.ethLinkSpeed) {
+                        let txt = `${data.ethLinkSpeed} Mbit/s · ${t(data.ethFullDuplex ? 'link.full' : 'link.half')}`;
+                        if (data.ethAutoNeg === false) txt += ` (${t('link.fixed')})`;
+                        sysLinkEl.textContent = txt;
+                        sysLinkEl.style.color = (data.ethLinkSpeed < 100 || !data.ethFullDuplex || data.ethAutoNeg === false)
+                                              ? 'var(--warning)' : '';
+                    } else {
+                        sysLinkEl.textContent = data.ethLinkSpeed === 0 ? t('status.offline') : '-';
+                        sysLinkEl.style.color = '';
+                    }
+                    sysLinkEl.title = t('link.tooltip');
+                }
+                const sysLinkDownsEl = document.getElementById('info-sys-linkdowns');
+                if (sysLinkDownsEl) {
+                    sysLinkDownsEl.textContent = data.ethLinkDowns !== undefined ? data.ethLinkDowns : '-';
+                    sysLinkDownsEl.style.color = data.ethLinkDowns > 0 ? 'var(--warning)' : '';
+                    sysLinkDownsEl.title = t('linkdowns.tooltip');
+                }
                 const sysWifiEl = document.getElementById('info-sys-wifi');
                 if (sysWifiEl) {
                     sysWifiEl.textContent = data.wifiSTAConnected ? data.wifiSTAIP : t('status.offline');
@@ -2790,11 +2844,26 @@
                     }
                 }
 
+                // Longest main loop pause (fields missing on older firmware -> '-')
+                const loopEl = document.getElementById('info-loop');
+                if (loopEl) {
+                    if (data.loopMaxGap !== undefined) {
+                        loopEl.textContent = t('loop.format', data.loopMaxGap);
+                        loopEl.style.color = data.loopMaxGap >= 10000 ? 'var(--danger)'
+                                           : data.loopMaxGap >= 1000 ? 'var(--warning)' : '';
+                        loopEl.title = t('loop.tooltip');
+                    } else {
+                        loopEl.textContent = '-';
+                    }
+                }
+
                 // Last restart reason (amber if triggered by the health check)
                 const resetEl = document.getElementById('info-reset');
                 if (resetEl) {
+                    resetEl.title = data.healthRebootCount ? t('health.count', data.healthRebootCount) : '';
                     if (data.healthReboot) {
-                        resetEl.textContent = t('health.' + data.healthReboot);
+                        resetEl.textContent = t('health.' + data.healthReboot)
+                            + (data.healthLoopStage ? t('health.stage', data.healthLoopStage) : '');
                         resetEl.style.color = 'var(--warning)';
                     } else if (data.resetReason) {
                         resetEl.textContent = t('reset.' + data.resetReason);
