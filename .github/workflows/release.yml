@@ -1,0 +1,105 @@
+# Build firmware + LittleFS image on every push to main and publish them as a
+# GitHub Release when the version combination is new.
+#
+# - Tag/release name comes from FIRMWARE_VERSION (src/config.h) and FS_VERSION
+#   (data/index.html): fw-<FW>_fs-<FS>. Bump a version -> new release.
+# - Same versions as an existing release -> nothing is published (the build
+#   still runs and the files are kept as a workflow artifact for 30 days).
+# - Feature branches are not built here; build/flash those locally.
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Read versions
+        id: ver
+        run: |
+          FW=$(sed -n 's/^#define FIRMWARE_VERSION *"\([^"]*\)".*/\1/p' src/config.h)
+          REQ=$(sed -n 's/^#define REQUIRED_FS_VERSION *"\([^"]*\)".*/\1/p' src/config.h)
+          FS=$(sed -n 's/.*const FS_VERSION = "\([^"]*\)".*/\1/p' data/index.html)
+          echo "Firmware $FW, web interface $FS (firmware requires >= $REQ)"
+          if [ -z "$FW" ] || [ -z "$FS" ] || [ -z "$REQ" ]; then
+            echo "::error::Could not read FIRMWARE_VERSION / REQUIRED_FS_VERSION / FS_VERSION"; exit 1
+          fi
+          if [ "$(printf '%s\n%s\n' "$REQ" "$FS" | sort -V | head -1)" != "$REQ" ]; then
+            echo "::error::FS_VERSION $FS is older than REQUIRED_FS_VERSION $REQ"; exit 1
+          fi
+          echo "fw=$FW" >> "$GITHUB_OUTPUT"
+          echo "fs=$FS" >> "$GITHUB_OUTPUT"
+          echo "tag=fw-${FW}_fs-${FS}" >> "$GITHUB_OUTPUT"
+
+      - name: Build firmware
+        run: pio run
+
+      - name: Build LittleFS image
+        run: pio run -t buildfs
+
+      - name: Collect files
+        run: |
+          mkdir -p dist
+          cp .pio/build/esp32s3/firmware.bin "dist/cinerelais_fw_${{ steps.ver.outputs.fw }}.bin"
+          cp .pio/build/esp32s3/littlefs.bin "dist/cinerelais_fs_${{ steps.ver.outputs.fs }}.bin"
+          (cd dist && sha256sum *.bin > SHA256SUMS.txt)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinerelais_${{ steps.ver.outputs.tag }}
+          path: dist/
+          retention-days: 30
+
+      - name: Publish release (only for a new version combination)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          FW: ${{ steps.ver.outputs.fw }}
+          FS: ${{ steps.ver.outputs.fs }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists - versions not bumped, nothing published."
+            exit 0
+          fi
+          cat > notes.md <<NOTES
+          **Firmware ${FW} / Web-Interface ${FS}**
+
+          Flashen per OTA unter \`http://<modul-ip>/update\`:
+          1. Modus **Firmware**: \`cinerelais_fw_${FW}.bin\`
+          2. Modus **LittleFS / Filesystem**: \`cinerelais_fs_${FS}.bin\`
+
+          Die Einstellungen (\`config.json\`) bleiben erhalten. Vorher ein Backup über die Weboberfläche machen.
+          NOTES
+          gh release create "$TAG" dist/*.bin dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "Firmware ${FW} / Web-Interface ${FS}" \
+            --notes-file notes.md \
+            --generate-notes

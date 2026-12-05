@@ -17,6 +17,8 @@ cinerelais_modul/
 ├── CLAUDE.md              # This file — AI assistant guide
 ├── README.md              # Project documentation (German)
 ├── README_EN.md           # Project documentation (English)
+├── .github/workflows/
+│   └── release.yml        # CI: build + GitHub Release on push to main
 ├── LICENSE                # MIT License
 ├── platformio.ini         # PlatformIO build configuration
 ├── scripts/
@@ -403,6 +405,19 @@ Versionen werden in zwei Dateien gepflegt:
 | Firmware + HTML müssen **zusammen** geflasht werden | ✅ erhöhen | ✅ auf neuen Wert setzen | ✅ auf gleichen Wert setzen |
 | Nur HTML geändert (kein Firmware-Update nötig) | unverändert | unverändert | ✅ erhöhen |
 
+### Release (GitHub Actions)
+
+`.github/workflows/release.yml` läuft **nur bei Push auf `main`** (plus manuell per
+*workflow_dispatch*). Feature-Branches werden lokal bzw. in Claude Code gebaut und geflasht.
+
+- Baut `firmware.bin` + `littlefs.bin` (mit `scripts/gzip_fs.py`), prüft
+  `FS_VERSION >= REQUIRED_FS_VERSION`
+- Release-Tag `fw-<FIRMWARE_VERSION>_fs-<FS_VERSION>`, Assets
+  `cinerelais_fw_<FW>.bin`, `cinerelais_fs_<FS>.bin`, `SHA256SUMS.txt`
+- Gibt es den Tag schon (Versionen nicht erhöht), wird **nichts veröffentlicht**; die
+  Dateien liegen dann nur 30 Tage als Workflow-Artefakt vor
+- → Neue Version ausliefern = Version(en) erhöhen und nach `main` mergen
+
 ### Mismatch-Warnung
 
 Die Web-Oberfläche zeigt im **System Info**-Block:
@@ -455,3 +470,4 @@ Postponed until all modules can be flashed via USB on site (decided 2026-10-04).
 | 2026-10-04 | Corrected build config docs (8MB layout, no PSRAM; board has N16R8); documented postponed 16MB/PSRAM migration |
 | 2026-10-05 | Backup export: file name `<hostname>_backup_<YYYY-MM-DD>.json`, `tcpDevices`/passwords no longer exported; import no longer wipes WiFi passwords with the empty values from the backup; System Info "Speicher" compacted to `frei / min / Block KB` (FS 1.2.6) |
 | 2026-12-05 | Field analysis (3 modules, same FW/config): Saal 1 `loop` health reboots, Saal 2 slow page load = bulk transfer 16 KB/s vs. 330 KB/s (network/cable, not firmware). Fixed wrap-around false positive in loop stall check; added loop stage breadcrumb, `loopMaxGap`, `healthRebootCount`, Ethernet link speed/duplex/autoneg/link drops; gzipped web interface via `scripts/gzip_fs.py` (FW 1.1.7, FS 1.2.7) |
+| 2026-12-05 | Added GitHub Actions release workflow (main only): builds firmware + LittleFS, publishes a release per new FW/FS version combination |
