@@ -19,6 +19,8 @@ cinerelais_modul/
 ├── README_EN.md           # Project documentation (English)
 ├── LICENSE                # MIT License
 ├── platformio.ini         # PlatformIO build configuration
+├── scripts/
+│   └── gzip_fs.py         # Pre-script: builds LittleFS image from gzipped data/
 ├── src/
 │   ├── config.h           # Pin definitions, defaults, NetworkConfig struct
 │   └── main.cpp           # Main firmware (~940 lines)
@@ -56,6 +58,11 @@ pio device monitor
 - **Board**: esp32-s3-devkitc-1 (240MHz)
 - **Framework**: Arduino
 - **Filesystem**: LittleFS, board default 8MB layout (`default_8MB.csv`: 2× 3.3MB app, 1.5MB LittleFS)
+- **Extra script**: `pre:scripts/gzip_fs.py` — `buildfs`/`uploadfs` use a gzipped
+  copy of `data/` (`.pio/build/<env>/data_gz/`, html/css/js/svg → `*.gz` only;
+  index.html 174 KB → ~30 KB). The web server sends `index.html.gz` with
+  `Content-Encoding: gzip`, ETag (gzip CRC) and `Cache-Control: no-cache`, and
+  answers a matching `If-None-Match` with 304. `data/` stays uncompressed.
 - **Build flags**: `CORE_DEBUG_LEVEL=3`, `ARDUINO_USB_CDC_ON_BOOT=1`, `ELEGANTOTA_USE_ASYNC_WEBSERVER=1` (no PSRAM enabled)
 
 **Hardware vs. build config:** the board's module is an ESP32-S3-WROOM-1U-N16R8
@@ -248,11 +255,28 @@ and runs every 60 s (`HEALTH_*` defines in `src/config.h`):
 - **Heap**: largest free internal block < `HEALTH_MIN_HEAP_BLOCK` (8 KB).
 - **loop() stall**: no `loop()` iteration for 30 s (`loopHeartbeat`).
 
+The stall check reads `loopHeartbeat` **before** `millis()` and compares signed —
+reading it afterwards let a concurrent `loop()` update make it newer than "now"
+and the unsigned difference wrapped → false `loop` reboot (fixed in FW 1.1.7).
+
 3 consecutive failures → reason stored in `RTC_NOINIT_ATTR` vars, deferred restart via
 `restartPending` (direct `ESP.restart()` fallback after 5 s). Exposed in `/api/status`
 as `resetReason` (`poweron`/`external`/`software`/`panic`/`watchdog`/`brownout`/...)
 and `healthReboot` (`""`/`tcp`/`heap`/`loop`), plus `minFreeHeap` / `maxAllocHeap` (KB).
 Shown in the web interface System Info ("Speicher", "Letzter Neustart").
+
+**Loop diagnostics (FW 1.1.7):** `loop()` writes its current step to `loopStageRtc`
+(`RTC_NOINIT_ATTR`, survives the software reset). After a `loop` health reboot
+`/api/status` reports it as `healthLoopStage`
+(`ota`/`pulses`/`modbus`/`inputs`/`wifi`/`ntp`/`led`/`ws`/`idle`).
+Also: `loopMaxGap` (ms, longest gap between two `loop()` iterations since boot,
+normal 10–20) and `healthRebootCount` (health reboots since power-on).
+GUI: System Info "Hauptschleife", stage appended to "Letzter Neustart", count as tooltip.
+
+**Ethernet link diagnostics (FW 1.1.7):** `ethLinkSpeed` (10/100, 0 = no link),
+`ethFullDuplex`, `ethAutoNeg` (W5500 PHY) and `ethLinkDowns` (link-down events
+since boot) in `/api/status`; GUI: Einstellungen → Netzwerk "ETH Link" (amber for
+10 Mbit/s, half duplex or no auto-negotiation) and "Link-Abbrüche".
 
 **AsyncTCP ownership rules** (ESP32Async/AsyncTCP 3.x):
 - Server-accepted `AsyncClient`s are owned by us → `delete c` in `onDisconnect`
@@ -430,3 +454,4 @@ Postponed until all modules can be flashed via USB on site (decided 2026-10-04).
 | 2026-10-04 | Fixed `AsyncClient` leak in TCP command server (accepted clients never deleted → heap exhaustion, module only answered ping), double delete in Input-TCP `onError`/`onDisconnect`, keepalive for half-open clients; added health check task with auto-reboot, `resetReason`/`healthReboot`/`minFreeHeap`/`maxAllocHeap` in `/api/status`, memory + last restart in GUI (FW 1.1.6, FS 1.2.5) |
 | 2026-10-04 | Corrected build config docs (8MB layout, no PSRAM; board has N16R8); documented postponed 16MB/PSRAM migration |
 | 2026-10-05 | Backup export: file name `<hostname>_backup_<YYYY-MM-DD>.json`, `tcpDevices`/passwords no longer exported; import no longer wipes WiFi passwords with the empty values from the backup; System Info "Speicher" compacted to `frei / min / Block KB` (FS 1.2.6) |
+| 2026-12-05 | Field analysis (3 modules, same FW/config): Saal 1 `loop` health reboots, Saal 2 slow page load = bulk transfer 16 KB/s vs. 330 KB/s (network/cable, not firmware). Fixed wrap-around false positive in loop stall check; added loop stage breadcrumb, `loopMaxGap`, `healthRebootCount`, Ethernet link speed/duplex/autoneg/link drops; gzipped web interface via `scripts/gzip_fs.py` (FW 1.1.7, FS 1.2.7) |

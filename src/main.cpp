@@ -244,6 +244,23 @@ RTC_NOINIT_ATTR uint8_t healthRebootReasonRtc;
 uint8_t lastHealthReboot = HEALTH_REBOOT_NONE; // Reason of the reboot that started this run
 volatile unsigned long loopHeartbeat = 0;      // Updated every loop() iteration
 
+// Loop diagnostics: which step loop() is in (survives a reboot), longest gap
+// between two loop() iterations, number of health reboots since power-on
+enum LoopStage : uint8_t {
+    LOOP_STAGE_IDLE = 0, LOOP_STAGE_OTA, LOOP_STAGE_PULSES, LOOP_STAGE_MODBUS,
+    LOOP_STAGE_INPUTS, LOOP_STAGE_WIFI, LOOP_STAGE_NTP, LOOP_STAGE_LED, LOOP_STAGE_WS,
+    LOOP_STAGE_COUNT
+};
+RTC_NOINIT_ATTR uint8_t loopStageRtc;          // Current loop() step, kept across software reset
+RTC_NOINIT_ATTR uint32_t healthCountMagic;
+RTC_NOINIT_ATTR uint16_t healthRebootCountRtc; // Health reboots since power-on
+uint8_t lastLoopStage = LOOP_STAGE_IDLE;       // loop() step at the health "loop" reboot
+uint16_t healthRebootCount = 0;
+unsigned long loopMaxGap = 0;                  // ms, longest time between loop() iterations
+
+// Ethernet link diagnostics
+uint32_t ethLinkDownCount = 0;                 // Link-down events since boot
+
 // Modbus scan state machine (non-blocking)
 uint8_t modbusScanCurrent = 0;   // 0 = idle, 1-32 = scanning that address
 int modbusScanResult = 0;        // 0 = scanning, >0 = found address, -1 = not found
@@ -374,6 +391,7 @@ void wsNotify();
 void setupHealthCheck();
 const char* healthRebootName(uint8_t reason);
 const char* resetReasonName();
+const char* loopStageName(uint8_t stage);
 
 // ============================================
 // Setup
@@ -389,9 +407,20 @@ void setup() {
     // Remember whether the last reset was a health-check reboot
     if (healthRebootMagic == HEALTH_REBOOT_MAGIC && esp_reset_reason() == ESP_RST_SW) {
         lastHealthReboot = healthRebootReasonRtc;
-        Serial.printf("Last reboot triggered by health check (reason %d)\n", lastHealthReboot);
+        if (lastHealthReboot == HEALTH_REBOOT_LOOP && loopStageRtc < LOOP_STAGE_COUNT) {
+            lastLoopStage = loopStageRtc;
+        }
+        Serial.printf("Last reboot triggered by health check (reason %d, loop stage %d)\n",
+                      lastHealthReboot, lastLoopStage);
     }
     healthRebootMagic = 0;
+    // Health reboot counter: RTC memory is random after power-on
+    if (esp_reset_reason() == ESP_RST_POWERON || healthCountMagic != HEALTH_REBOOT_MAGIC) {
+        healthCountMagic = HEALTH_REBOOT_MAGIC;
+        healthRebootCountRtc = 0;
+    }
+    healthRebootCount = healthRebootCountRtc;
+    loopStageRtc = LOOP_STAGE_IDLE;
 
     // LittleFS
     Serial.println("Mounting LittleFS...");
@@ -444,6 +473,10 @@ void setup() {
     Serial.println("WebSocket handler registered on /ws");
 
     // Serve index.html
+    // The FS image only holds index.html.gz (scripts/gzip_fs.py): the library then
+    // sends it with Content-Encoding: gzip, an ETag and Cache-Control: no-cache,
+    // and answers a matching If-None-Match with 304. A plain index.html (FS built
+    // without the script) is still served as before.
     webServer->on("/", HTTP_GET, [](AsyncWebServerRequest *request){
         request->send(LittleFS, "/index.html", "text/html");
     });
@@ -1011,16 +1044,27 @@ void setup() {
 // Loop
 // ============================================
 void loop() {
-    loopHeartbeat = millis();
+    unsigned long loopNow = millis();
+    if (loopHeartbeat != 0 && loopNow - loopHeartbeat > loopMaxGap) {
+        loopMaxGap = loopNow - loopHeartbeat;
+    }
+    loopHeartbeat = loopNow;
+
+    loopStageRtc = LOOP_STAGE_OTA;
     ElegantOTA.loop();
+    loopStageRtc = LOOP_STAGE_PULSES;
     updatePulses();
+    loopStageRtc = LOOP_STAGE_MODBUS;
     updateModbusPulses();
     modbusReadRelays();
     modbusScanStep();  // Non-blocking Modbus address scan
+    loopStageRtc = LOOP_STAGE_INPUTS;
     processInputMappings();  // Handle input-to-relay mappings
+    loopStageRtc = LOOP_STAGE_WIFI;
     checkWiFiConnection();
 
     // Check NTP sync status periodically
+    loopStageRtc = LOOP_STAGE_NTP;
     static unsigned long lastNtpCheck = 0;
     if (config.ntpEnabled && millis() - lastNtpCheck > 60000) {  // Every minute
         lastNtpCheck = millis();
@@ -1029,6 +1073,7 @@ void loop() {
     }
 
     // Handle LED updates (thread-safe: flag set by event handlers)
+    loopStageRtc = LOOP_STAGE_LED;
     if (ledUpdateNeeded) {
         ledUpdateNeeded = false;
         setStatusLED();
@@ -1041,10 +1086,12 @@ void loop() {
     }
 
     // WebSocket: broadcast status to all connected clients when state changed
+    loopStageRtc = LOOP_STAGE_WS;
     if (wsBroadcastNeeded) {
         wsBroadcastNeeded = false;
         wsBroadcast();
     }
+    loopStageRtc = LOOP_STAGE_IDLE;
 
     // Deferred restart (allows HTTP response to be sent first)
     if (restartPending && millis() >= restartTime) {
@@ -1081,6 +1128,7 @@ void onEthEvent(arduino_event_id_t event, arduino_event_info_t info) {
             break;
         case ARDUINO_EVENT_ETH_DISCONNECTED:
             ethConnected = false;
+            ethLinkDownCount++;
             Serial.println("ETH: Link Down");
             ledUpdateNeeded = true;
             wsBroadcastNeeded = true;
@@ -1286,6 +1334,16 @@ String getStatusJSON() {
     doc["ethConnected"] = ethConnected;
 #ifndef ETHERNET_DISABLED
     doc["ethMAC"] = ETH.linkUp() ? ETH.macAddress() : "";
+    if (ETH.linkUp()) {
+        doc["ethLinkSpeed"] = ETH.linkSpeed();      // Mbit/s (10/100)
+        doc["ethFullDuplex"] = ETH.fullDuplex();
+        doc["ethAutoNeg"] = ETH.autoNegotiation();
+    } else {
+        doc["ethLinkSpeed"] = 0;
+        doc["ethFullDuplex"] = false;
+        doc["ethAutoNeg"] = false;
+    }
+    doc["ethLinkDowns"] = ethLinkDownCount;
     if (ethConnected) {
         // Use ESP-IDF netif API to get correct IP info (fixes DHCP gateway/subnet issue)
         esp_netif_ip_info_t ip_info;
@@ -1310,6 +1368,10 @@ String getStatusJSON() {
     doc["ethGateway"] = "";
     doc["ethSubnet"] = "";
     doc["ethMAC"] = "";
+    doc["ethLinkSpeed"] = 0;
+    doc["ethFullDuplex"] = false;
+    doc["ethAutoNeg"] = false;
+    doc["ethLinkDowns"] = 0;
 #endif
 
     // WiFi status
@@ -1382,6 +1444,9 @@ String getStatusJSON() {
     doc["maxAllocHeap"] = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;  // KB
     doc["resetReason"] = resetReasonName();
     doc["healthReboot"] = healthRebootName(lastHealthReboot);
+    doc["healthLoopStage"] = lastHealthReboot == HEALTH_REBOOT_LOOP ? loopStageName(lastLoopStage) : "";
+    doc["healthRebootCount"] = healthRebootCount;
+    doc["loopMaxGap"] = loopMaxGap;  // ms
 
     // Modbus status
     doc["modbusEnabled"] = config.modbusEnabled;
@@ -2442,6 +2507,20 @@ const char* healthRebootName(uint8_t reason) {
     }
 }
 
+const char* loopStageName(uint8_t stage) {
+    switch (stage) {
+        case LOOP_STAGE_OTA:    return "ota";
+        case LOOP_STAGE_PULSES: return "pulses";
+        case LOOP_STAGE_MODBUS: return "modbus";
+        case LOOP_STAGE_INPUTS: return "inputs";
+        case LOOP_STAGE_WIFI:   return "wifi";
+        case LOOP_STAGE_NTP:    return "ntp";
+        case LOOP_STAGE_LED:    return "led";
+        case LOOP_STAGE_WS:     return "ws";
+        default:                return "idle";
+    }
+}
+
 const char* resetReasonName() {
     switch (esp_reset_reason()) {
         case ESP_RST_POWERON:   return "poweron";
@@ -2508,6 +2587,7 @@ void healthReboot(uint8_t reason) {
     Serial.printf("HEALTH: Rebooting (reason: %s)\n", healthRebootName(reason));
     healthRebootReasonRtc = reason;
     healthRebootMagic = HEALTH_REBOOT_MAGIC;
+    if (healthRebootCountRtc < 0xFFFF) healthRebootCountRtc++;
     // Prefer the deferred restart in loop(); fall back to a direct restart
     // if loop() doesn't get there (e.g. loop() itself is stuck)
     restartTime = millis() + 500;
@@ -2528,8 +2608,13 @@ void healthCheckTask(void* param) {
 
     for (;;) {
         // loop() stalled?
-        if (millis() - loopHeartbeat > HEALTH_LOOP_STALL_TIMEOUT) {
-            Serial.println("HEALTH: loop() stalled");
+        // Read the heartbeat BEFORE millis(): loop() runs on the same core and may
+        // update it in between; reading it afterwards could make it newer than
+        // "now" and the unsigned difference would wrap -> false stall reboot.
+        unsigned long heartbeat = loopHeartbeat;
+        unsigned long now = millis();
+        if ((long)(now - heartbeat) > (long)HEALTH_LOOP_STALL_TIMEOUT) {
+            Serial.printf("HEALTH: loop() stalled (stage %s)\n", loopStageName(loopStageRtc));
             healthReboot(HEALTH_REBOOT_LOOP);
         }
 
