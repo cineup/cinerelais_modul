@@ -1301,8 +1301,7 @@ void setupMDNS() {
         return;
     }
     MDNS.addService("http", "tcp", 80);
-    // Service type keeps its old name so existing clients still find the module
-    MDNS.addService("cinerelais", "tcp", config.tcpPort);
+    MDNS.addService("cineup-io", "tcp", config.tcpPort);
     Serial.printf("mDNS: http://%s.local\n", config.hostname);
 }
 
