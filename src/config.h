@@ -60,7 +60,7 @@ const int DI_PINS[8] = {
 // Version
 // ============================================
 
-#define FIRMWARE_VERSION        "1.1.7"
+#define FIRMWARE_VERSION        "1.1.8"
 // Minimum FS (web interface) version required by this firmware.
 // Bump this when index.html changes are mandatory alongside a firmware update.
 #define REQUIRED_FS_VERSION     "1.2.0"
@@ -69,7 +69,8 @@ const int DI_PINS[8] = {
 // Default Configuration Values
 // ============================================
 
-#define DEFAULT_HOSTNAME        "CineRelais"
+#define PRODUCT_NAME            "cineup IO 8"
+#define DEFAULT_HOSTNAME        "cineup-io"  // AP SSID + <hostname>.local, printed on the device label
 #define DEFAULT_TCP_PORT        5000
 #define DEFAULT_PULSE_DURATION  500     // ms
 #define CONFIG_FILE             "/config.json"

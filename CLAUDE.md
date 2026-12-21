@@ -1,4 +1,4 @@
-# CLAUDE.md — AI Assistant Guide for CineRelais Modul
+# CLAUDE.md — AI Assistant Guide for cineup IO 8
 
 ## Project Overview
 
@@ -9,6 +9,12 @@
 **Domain**: Cinema relay automation — part of the CineUp ecosystem
 
 Firmware for the **Waveshare ESP32-S3-ETH-8DI-8RO** / **ESP32-S3-POE-ETH-8DI-8RO** module. Controls 8 relay outputs (via TCA9554 I2C expander) and monitors 8 digital inputs. Supports Ethernet (W5500), WiFi (AP/STA), web interface, TCP command protocol, and OTA firmware updates. Used for cinema infrastructure automation (lighting, curtains, projector control, audio routing).
+
+**Product names:** main module = **cineup IO 8**, Modbus extension = **cineup X8**
+(8 relays) / **cineup X6** (6 relays). Default hostname / AP SSID = `cineup-io`,
+printed on the device label (`http://cineup-io.local`), so do not change
+`DEFAULT_HOSTNAME`. Formerly "CineRelais"; the mDNS service type `_cinerelais._tcp`
+and the localStorage key `cinerelais_lang` keep the old name for compatibility.
 
 ## Repository Structure
 
@@ -176,7 +182,7 @@ Stored as `/config.json` on LittleFS. Fields:
 
 | Field | Type | Default |
 |-------|------|---------|
-| `hostname` | string | `CineRelais` (= `DEFAULT_HOSTNAME`) |
+| `hostname` | string | `cineup-io` (= `DEFAULT_HOSTNAME`) |
 | `tcpPort` | uint16 | `5000` |
 | `pulseDuration` | uint16 | `500` (ms) |
 | `ethEnabled` | bool | `true` |
@@ -413,7 +419,7 @@ Versionen werden in zwei Dateien gepflegt:
 - Baut `firmware.bin` + `littlefs.bin` (mit `scripts/gzip_fs.py`), prüft
   `FS_VERSION >= REQUIRED_FS_VERSION`
 - Release-Tag `fw-<FIRMWARE_VERSION>_fs-<FS_VERSION>`, Assets
-  `cinerelais_fw_<FW>.bin`, `cinerelais_fs_<FS>.bin`, `SHA256SUMS.txt`
+  `cineup-io_fw_<FW>.bin`, `cineup-io_fs_<FS>.bin`, `SHA256SUMS.txt`
 - Gibt es den Tag schon (Versionen nicht erhöht), wird **nichts veröffentlicht**; die
   Dateien liegen dann nur 30 Tage als Workflow-Artefakt vor
 - → Neue Version ausliefern = Version(en) erhöhen und nach `main` mergen
@@ -471,3 +477,4 @@ Postponed until all modules can be flashed via USB on site (decided 2026-10-04).
 | 2026-10-05 | Backup export: file name `<hostname>_backup_<YYYY-MM-DD>.json`, `tcpDevices`/passwords no longer exported; import no longer wipes WiFi passwords with the empty values from the backup; System Info "Speicher" compacted to `frei / min / Block KB` (FS 1.2.6) |
 | 2026-12-05 | Field analysis (3 modules, same FW/config): Saal 1 `loop` health reboots, Saal 2 slow page load = bulk transfer 16 KB/s vs. 330 KB/s (network/cable, not firmware). Fixed wrap-around false positive in loop stall check; added loop stage breadcrumb, `loopMaxGap`, `healthRebootCount`, Ethernet link speed/duplex/autoneg/link drops; gzipped web interface via `scripts/gzip_fs.py` (FW 1.1.7, FS 1.2.7) |
 | 2026-12-05 | Added GitHub Actions release workflow (main only): builds firmware + LittleFS, publishes a release per new FW/FS version combination |
+| 2026-12-21 | Renamed product to cineup IO 8 (extensions: cineup X8 / X6); default hostname/AP SSID `cineup-io`, release assets `cineup-io_*`; release notes now warn that flashing LittleFS erases `config.json` (FW 1.1.8, FS 1.2.8) |

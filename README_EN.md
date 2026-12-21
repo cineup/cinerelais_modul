@@ -1,10 +1,16 @@
-# CineRelais Module — ESP32-S3 Relay Controller
+# cineup IO 8 — ESP32-S3 Relay Controller
 
 **[Deutsch](README.md)** | English
 
 Firmware for the Waveshare ESP32-S3-ETH-8DI-8RO / ESP32-S3-POE-ETH-8DI-8RO module with web interface, TCP control, WiFi support and OTA updates.
 
-![CineRelais Web Interface](docs/screenshot.png)
+![cineup IO 8 Web Interface](docs/screenshot.png)
+
+| Device | Name |
+|--------|------|
+| Main module with 8 inputs and 8 relays | **cineup IO 8** |
+| Modbus extension with 8 relays | **cineup X8** |
+| Modbus extension with 6 relays | **cineup X6** |
 
 ## Features
 
@@ -109,13 +115,14 @@ The 8 relays (RO1-RO8) are controlled via TCA9554 pins P0-P7.
 
 1. Upload firmware and filesystem
 2. The module starts a WiFi Access Point:
-   - SSID: `CineRelais` (= hostname)
+   - SSID: `cineup-io` (= hostname)
    - Password: open (no password)
 3. Connect to the AP and open `http://192.168.4.1`
 4. Configure Ethernet/WiFi in the web interface
 5. Restart the device
-6. The module is then also reachable via mDNS: `http://CineRelais.local`
+6. The module is then also reachable via mDNS: `http://cineup-io.local`
    (or `http://<hostname>.local`) — no need to know the IP address
+7. With several modules on the same network, give each one its own hostname (e.g. `cineup-io-saal1`)
 
 ### Web Interface
 
@@ -199,7 +206,7 @@ External relay modules can be controlled via Modbus RTU (RS485):
 - **Connection:** TX=GPIO17, RX=GPIO18
 - **Baud rate:** 9600
 - **Address range:** 1-247 (automatic scan available)
-- **Supported modules:** 6 or 8 relays
+- **Supported modules:** cineup X6 (6 relays) or cineup X8 (8 relays)
 
 TCP commands for Modbus relays:
 ```bash
@@ -239,7 +246,7 @@ LED brightness is configurable in the web interface (default: 20%).
 
 | Parameter | Default |
 |-----------|---------|
-| Hostname | CineRelais |
+| Hostname | cineup-io |
 | DHCP (Ethernet) | Enabled |
 | WiFi | Enabled |
 | WiFi AP | Enabled |
@@ -262,7 +269,7 @@ All settings can be changed via the web interface. Configuration is stored in fl
 **Hostname:** Letters, digits and hyphens are allowed (max. 31 characters). Any
 other character is converted to `-` when saving (`Saal 1` becomes `Saal-1`),
 because the hostname is used for the AP SSID, DHCP and mDNS. If no valid
-character remains, `CineRelais` is used.
+character remains, `cineup-io` is used.
 
 ## API Endpoints
 

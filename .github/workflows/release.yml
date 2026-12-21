@@ -67,14 +67,14 @@ jobs:
       - name: Collect files
         run: |
           mkdir -p dist
-          cp .pio/build/esp32s3/firmware.bin "dist/cinerelais_fw_${{ steps.ver.outputs.fw }}.bin"
-          cp .pio/build/esp32s3/littlefs.bin "dist/cinerelais_fs_${{ steps.ver.outputs.fs }}.bin"
+          cp .pio/build/esp32s3/firmware.bin "dist/cineup-io_fw_${{ steps.ver.outputs.fw }}.bin"
+          cp .pio/build/esp32s3/littlefs.bin "dist/cineup-io_fs_${{ steps.ver.outputs.fs }}.bin"
           (cd dist && sha256sum *.bin > SHA256SUMS.txt)
           ls -la dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cinerelais_${{ steps.ver.outputs.tag }}
+          name: cineup-io_${{ steps.ver.outputs.tag }}
           path: dist/
           retention-days: 30
 
@@ -93,10 +93,10 @@ jobs:
           **Firmware ${FW} / Web-Interface ${FS}**
 
           Flashen per OTA unter \`http://<modul-ip>/update\`:
-          1. Modus **Firmware**: \`cinerelais_fw_${FW}.bin\`
-          2. Modus **LittleFS / Filesystem**: \`cinerelais_fs_${FS}.bin\`
+          1. Modus **Firmware**: \`cineup-io_fw_${FW}.bin\`
+          2. Modus **LittleFS / Filesystem**: \`cineup-io_fs_${FS}.bin\`
 
-          Die Einstellungen (\`config.json\`) bleiben erhalten. Vorher ein Backup über die Weboberfläche machen.
+          **Achtung:** Das Firmware-Update behält die Einstellungen, das LittleFS-Update löscht sie (\`config.json\`). Vorher ein Backup über die Weboberfläche machen und danach wieder importieren. Ohne Backup meldet sich das Modul als \`cineup-io\` mit Standardwerten (DHCP).
           NOTES
           gh release create "$TAG" dist/*.bin dist/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
