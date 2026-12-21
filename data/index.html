@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="CineRelais">
+    <meta name="apple-mobile-web-app-title" content="cineup IO 8">
     <meta name="theme-color" content="#0d2339">
-    <title>CineRelais Controller</title>
+    <title>cineup IO 8</title>
     <script>(function(){var c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=48;x.fillStyle='#0d2339';x.fillRect(0,0,48,48);x.fillStyle='#fff';x.fillRect(4,9,39,28);x.fillStyle='#3399ff';x.fillRect(1,30,18,4);x.fillRect(34,30,12,4);x.beginPath();x.arc(34,32,3,0,6.3);x.fill();x.beginPath();x.arc(19,32,3,0,6.3);x.fill();x.save();x.translate(19,32);x.rotate(-0.52);x.fillRect(0,-2,15,4);x.restore();document.write('<link rel="icon" type="image/png" sizes="48x48" href="'+c.toDataURL()+'">')})()</script>
     <link rel="icon" sizes="any" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 1000 1000' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='1000' height='1000' fill='%230d2339'/%3E%3Crect x='100' y='200' width='800' height='600' rx='40' ry='40' fill='%23fff'/%3E%3Crect x='40' y='623' width='360' height='80' rx='40' ry='40' fill='%233399ff' stroke='%230d2339' stroke-width='20'/%3E%3Cg transform='rotate(-30 400 663)'%3E%3Crect x='398' y='623' width='312' height='80' rx='40' ry='40' fill='%233399ff' stroke='%230d2339' stroke-width='20'/%3E%3Ccircle cx='400' cy='663' r='50' fill='%233399ff' stroke='%230d2339' stroke-width='20'/%3E%3C/g%3E%3Crect x='710' y='623' width='250' height='80' rx='40' ry='40' fill='%233399ff' stroke='%230d2339' stroke-width='20'/%3E%3Ccircle cx='710' cy='663' r='50' fill='%233399ff' stroke='%230d2339' stroke-width='20'/%3E%3C/svg%3E">
     <style>
@@ -1284,7 +1284,7 @@
         <div class="header-content">
             <div class="header-left">
                 <div class="logo-icon"><svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg"><style>#schalter{transform-origin:400px 663px;transform:rotate(-30deg);transition:transform .3s ease-in-out}svg:hover #schalter{transform:rotate(0deg)}</style><rect width="1000" height="1000" fill="#0d2339"/><rect x="100" y="200" width="800" height="600" rx="40" ry="40" fill="#fff"/><rect x="40" y="623" width="360" height="80" rx="40" ry="40" fill="#3399ff" stroke="#0d2339" stroke-width="20"/><g id="schalter"><rect x="398" y="623" width="312" height="80" rx="40" ry="40" fill="#3399ff" stroke="#0d2339" stroke-width="20"/><circle cx="400" cy="663" r="50" fill="#3399ff" stroke="#0d2339" stroke-width="20"/></g><rect x="710" y="623" width="250" height="80" rx="40" ry="40" fill="#3399ff" stroke="#0d2339" stroke-width="20"/><circle cx="710" cy="663" r="50" fill="#3399ff" stroke="#0d2339" stroke-width="20"/></svg></div>
-                <div class="hostname" id="hostname">CineRelais</div>
+                <div class="hostname" id="hostname">cineup-io</div>
             </div>
             <div class="connection-status">
                 <div class="conn-badge offline" id="conn-eth">
@@ -1445,7 +1445,7 @@
 
                     <div class="form-group">
                         <label data-i18n="hostname">Hostname</label>
-                        <input type="text" id="hostnameInput" placeholder="CineRelais" maxlength="31">
+                        <input type="text" id="hostnameInput" placeholder="cineup-io" maxlength="31">
                     </div>
 
                     <div class="toggle-container">
@@ -1701,8 +1701,8 @@
                             <div class="form-group">
                                 <label data-i18n="relay.count">Anzahl Relais</label>
                                 <select id="modbusRelayCount">
-                                    <option value="6" data-i18n="relays.6">6 Relais</option>
-                                    <option value="8" selected data-i18n="relays.8">8 Relais</option>
+                                    <option value="6" data-i18n="relays.6">cineup X6 (6 Relais)</option>
+                                    <option value="8" selected data-i18n="relays.8">cineup X8 (8 Relais)</option>
                                 </select>
                             </div>
                         </div>
@@ -2024,7 +2024,7 @@
 
     <script>
         // Web interface (FS) version — bump this when index.html is updated
-        const FS_VERSION = "1.2.7";
+        const FS_VERSION = "1.2.8";
         // Minimum firmware version required by this web interface
         const REQUIRED_FW_VERSION = "1.1.0";
 
@@ -2071,7 +2071,7 @@
             'save.control':'Steuerung speichern',
             'modbus.rs485':'Modbus RS485','modbus.enabled':'Modbus aktiviert',
             'modbus.address':'Geräte-Adresse (1-247)','relay.count':'Anzahl Relais',
-            'relays.6':'6 Relais','relays.8':'8 Relais','connection':'Verbindung',
+            'relays.6':'cineup X6 (6 Relais)','relays.8':'cineup X8 (8 Relais)','connection':'Verbindung',
             'scan.address':'Adresse scannen','save.modbus':'Modbus speichern',
             'system.info':'System Info','firmware':'Firmware','web.interface':'Web-Interface',
             'hardware':'Hardware','uptime':'Betriebszeit','network':'Netzwerk',
@@ -2185,7 +2185,7 @@
             'save.control':'Save Control',
             'modbus.rs485':'Modbus RS485','modbus.enabled':'Modbus enabled',
             'modbus.address':'Device Address (1-247)','relay.count':'Relay Count',
-            'relays.6':'6 Relays','relays.8':'8 Relays','connection':'Connection',
+            'relays.6':'cineup X6 (6 Relays)','relays.8':'cineup X8 (8 Relays)','connection':'Connection',
             'scan.address':'Scan Address','save.modbus':'Save Modbus',
             'system.info':'System Info','firmware':'Firmware','web.interface':'Web Interface',
             'hardware':'Hardware','uptime':'Uptime','network':'Network',
@@ -2299,7 +2299,7 @@
             'save.control':'Enregistrer Contrôle',
             'modbus.rs485':'Modbus RS485','modbus.enabled':'Modbus activé',
             'modbus.address':'Adresse appareil (1-247)','relay.count':'Nombre de relais',
-            'relays.6':'6 Relais','relays.8':'8 Relais','connection':'Connexion',
+            'relays.6':'cineup X6 (6 Relais)','relays.8':'cineup X8 (8 Relais)','connection':'Connexion',
             'scan.address':'Scanner adresse','save.modbus':'Enregistrer Modbus',
             'system.info':'Info Système','firmware':'Firmware','web.interface':'Interface Web',
             'hardware':'Matériel','uptime':'Temps de fonctionnement','network':'Réseau',
@@ -2645,7 +2645,7 @@
         function applyStatus(data) {
                 // Update hostname
                 document.getElementById('hostname').textContent = data.hostname;
-                document.title = `${data.hostname} - CineRelais`;
+                document.title = `${data.hostname} - cineup IO 8`;
 
                 // Update header connection badges
                 const ethBadge = document.getElementById('conn-eth');
@@ -3702,7 +3702,7 @@
                 // File name: <hostname>_backup_<YYYY-MM-DD>.json (local date)
                 const now = new Date();
                 const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                const host = (config.hostname || 'CineRelais').replace(/[^A-Za-z0-9_-]/g, '_');
+                const host = (config.hostname || 'cineup-io').replace(/[^A-Za-z0-9_-]/g, '_');
 
                 const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);

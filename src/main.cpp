@@ -1,5 +1,5 @@
 /*
- * CineRelais Controller - Full Version
+ * cineup IO 8 - Full Version
  * Ethernet, WiFi AP/STA, Web Interface, TCP Server, Relay Control
  */
 
@@ -401,7 +401,7 @@ void setup() {
     delay(2000);
 
     Serial.println("\n\n========================================");
-    Serial.println("CineRelais Controller");
+    Serial.println(PRODUCT_NAME);
     Serial.println("========================================\n");
 
     // Remember whether the last reset was a health-check reboot
@@ -1301,7 +1301,7 @@ void setupMDNS() {
         return;
     }
     MDNS.addService("http", "tcp", 80);
-    MDNS.addService("cinerelais", "tcp", config.tcpPort);
+    MDNS.addService("cineup-io", "tcp", config.tcpPort);
     Serial.printf("mDNS: http://%s.local\n", config.hostname);
 }
 

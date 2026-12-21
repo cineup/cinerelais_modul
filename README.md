@@ -1,10 +1,16 @@
-# CineRelais Modul — ESP32-S3 Relay Controller
+# cineup IO 8 — ESP32-S3 Relay Controller
 
 **[English](README_EN.md)** | Deutsch
 
 Firmware für das Waveshare ESP32-S3-ETH-8DI-8RO / ESP32-S3-POE-ETH-8DI-8RO Modul mit Web-Interface, TCP-Steuerung, WiFi-Support und OTA-Updates.
 
-![CineRelais Web-Interface](docs/screenshot.png)
+![cineup IO 8 Web-Interface](docs/screenshot.png)
+
+| Gerät | Name |
+|-------|------|
+| Hauptmodul mit 8 Eingängen und 8 Relais | **cineup IO 8** |
+| Modbus-Erweiterung mit 8 Relais | **cineup X8** |
+| Modbus-Erweiterung mit 6 Relais | **cineup X6** |
 
 ## Features
 
@@ -109,13 +115,14 @@ Die 8 Relais (RO1-RO8) werden über die TCA9554-Pins P0-P7 gesteuert.
 
 1. Firmware und Filesystem hochladen
 2. Das Modul startet einen WiFi Access Point:
-   - SSID: `CineRelais` (= Hostname)
+   - SSID: `cineup-io` (= Hostname)
    - Passwort: offen (kein Passwort)
 3. Mit dem AP verbinden und `http://192.168.4.1` aufrufen
 4. Im Web-Interface Ethernet/WiFi konfigurieren
 5. Gerät neustarten
-6. Danach ist das Modul zusätzlich über mDNS erreichbar: `http://CineRelais.local`
+6. Danach ist das Modul zusätzlich über mDNS erreichbar: `http://cineup-io.local`
    (bzw. `http://<Hostname>.local`) — ohne die IP-Adresse zu kennen
+7. Bei mehreren Modulen im selben Netz jedem einen eigenen Hostnamen geben (z.B. `cineup-io-saal1`)
 
 ### Web-Interface
 
@@ -199,7 +206,7 @@ Externe Relais-Module können über Modbus RTU (RS485) angesteuert werden:
 - **Anschluss:** TX=GPIO17, RX=GPIO18
 - **Baudrate:** 9600
 - **Adressbereich:** 1-247 (automatischer Scan möglich)
-- **Unterstützte Module:** 6 oder 8 Relais
+- **Unterstützte Module:** cineup X6 (6 Relais) oder cineup X8 (8 Relais)
 
 TCP-Befehle für Modbus-Relais:
 ```bash
@@ -239,7 +246,7 @@ Die LED-Helligkeit ist im Web-Interface einstellbar (Standard: 20%).
 
 | Parameter | Standard-Wert |
 |-----------|---------------|
-| Hostname | CineRelais |
+| Hostname | cineup-io |
 | DHCP (Ethernet) | Aktiviert |
 | WiFi | Aktiviert |
 | WiFi AP | Aktiviert |
@@ -262,7 +269,7 @@ Alle Einstellungen können über das Web-Interface geändert werden. Die Konfigu
 **Hostname:** Erlaubt sind Buchstaben, Ziffern und Bindestriche (max. 31 Zeichen).
 Andere Zeichen werden beim Speichern automatisch zu `-` umgewandelt (aus `Saal 1`
 wird `Saal-1`), da der Hostname für AP-SSID, DHCP und mDNS verwendet wird. Bleibt
-kein gültiges Zeichen übrig, wird `CineRelais` gesetzt.
+kein gültiges Zeichen übrig, wird `cineup-io` gesetzt.
 
 ## API-Endpunkte
 
