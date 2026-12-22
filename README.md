@@ -133,7 +133,7 @@ Nach dem Start ist das Web-Interface erreichbar:
 - **mDNS**: `http://<Hostname>.local` (über Ethernet und WLAN)
 
 Der Hostname wird außerdem als DHCP-Name übermittelt — das Modul erscheint damit
-in der Geräteliste des Routers unter seinem Namen statt als `esp32-xxxxxx`.
+in der Geräteliste des Routers unter seinem Hostnamen (Standard: `cineup-io`).
 
 **Funktionen:**
 - Relais ein-/ausschalten (Klick) oder pulsen (Rechtsklick)

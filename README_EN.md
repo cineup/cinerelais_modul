@@ -133,7 +133,7 @@ After startup, the web interface is available at:
 - **mDNS**: `http://<hostname>.local` (over Ethernet and WiFi)
 
 The hostname is also sent as the DHCP hostname, so the module shows up in the
-router's device list under its name instead of `esp32-xxxxxx`.
+router's device list under its hostname (default: `cineup-io`).
 
 **Features:**
 - Toggle relays on/off (click) or pulse (right-click)
